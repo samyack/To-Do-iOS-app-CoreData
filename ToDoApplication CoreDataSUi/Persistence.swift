@@ -14,9 +14,20 @@ struct PersistenceController {
     static let preview: PersistenceController = {
         let result = PersistenceController(inMemory: true)
         let viewContext = result.container.viewContext
-        for _ in 0..<10 {
+        let sampleItems: [(String, Bool, Int32)] = [
+            ("Buy groceries", false, 1),
+            ("Call the doctor", true, 1),
+            ("Read SwiftUI book", false, 2),
+            ("Clean the house", false, 2),
+            ("Watch a movie", true, 3),
+            ("Go for a walk", false, 3),
+        ]
+        for(name, isCompleted, priority) in sampleItems {
             let newItem = Item(context: viewContext)
-            newItem.timestamp = Date()
+            newItem.id = UUID()
+            newItem.name = name
+            newItem.isCompleted = isCompleted
+            newItem.priorityNum = priority
         }
         do {
             try viewContext.save()
