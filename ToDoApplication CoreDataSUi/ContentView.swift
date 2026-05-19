@@ -13,6 +13,7 @@ struct ContentView: View {
     
     @State private var isSheetPresented = false
     @State private var isSheetDetailPresented = false
+    @State private var searchText = ""
 
 
     @FetchRequest(
@@ -22,16 +23,9 @@ struct ContentView: View {
 
     var body: some View {
         NavigationView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        ToDoDetailView(item: item)
-                    } label: {
-                        ToDoRowView(item: item)
-                    }
-                }
-                .onDelete(perform: deleteItems)
-            }
+          
+            FilteredList($searchText)
+                
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     EditButton()
@@ -119,6 +113,59 @@ struct ToDoRowView: View {
     }
 }
 
+
+struct FilteredList: View {
+    
+    @Environment(\.managedObjectContext) var context
+    
+    @Binding var searchText: String
+    
+    var fetchRequest: FetchRequest<Item>
+    var items: FetchedResults<Item> {
+        fetchRequest.wrappedValue
+    }
+    
+    init(_ searchText: Binding<String>){
+        self._searchText = searchText
+        
+        let predicate = searchText.wrappedValue.isEmpty ? NSPredicate(value: true) :  NSPredicate(format: "name CONTAINS[c] %@", searchText.wrappedValue)
+        self.fetchRequest = FetchRequest(entity: Item.entity(), sortDescriptors: [
+            NSSortDescriptor(keyPath: \Item.priorityNum, ascending: false)
+        ],
+                                         predicate: predicate,
+                                         animation: .default
+        )
+        
+    }
+    
+    var body: some View {
+        List{
+            SearchBar(text: $searchText)
+
+            ForEach(items) { item in
+                NavigationLink {
+                    ToDoDetailView(item: item)
+                } label: {
+                    ToDoRowView(item: item)
+                }
+            }
+            .onDelete(perform: deleteItems)
+        }
+        
+    }
+    private func deleteItems(offsets: IndexSet) {
+        withAnimation {
+            offsets.map { items[$0] }.forEach(context.delete)
+
+            do {
+                try context.save()
+            } catch {
+                let nsError = error as NSError
+                fatalError("Unresolved error \(nsError), \(nsError.userInfo)")
+            }
+        }
+    }
+}
 
 #Preview {
     ContentView().environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
